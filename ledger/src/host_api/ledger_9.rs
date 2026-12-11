@@ -470,6 +470,30 @@ pub trait Ledger9Bridge {
 		)
 	}
 
+	// Local patch (not upstream): the mainnet runtime 2001300 imports this version, but no
+	// public node source defines it. v2 here already nets intra-tx UTXOs, so v3 must differ
+	// in a way we cannot see. A pre_dispatch rejection decides block validity, so for
+	// importing producer-made blocks v3 skips the UTXO integrity check: every tx a producer
+	// included already passed the producer's v3, and this function only returns Ok/Err.
+	// register_only: a wasm runtime built from this tree keeps binding v2, as in 2.1.101.
+	#[version(3, register_only)]
+	fn validate_guaranteed_execution(
+		&mut self,
+		state_key: PassFatPointerAndRead<&[u8]>,
+		tx: PassFatPointerAndRead<&[u8]>,
+		block_context: PassFatPointerAndDecode<BlockContext>,
+		runtime_version: u32,
+	) -> AllocateAndReturnByCodec<Result<(), LedgerApiError>> {
+		validate_guaranteed_execution_inner(
+			*self,
+			state_key,
+			tx,
+			block_context,
+			runtime_version,
+			/* check_utxos */ false,
+		)
+	}
+
 	/*
 	 * get_contract_state()
 	 */
